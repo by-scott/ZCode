@@ -22,7 +22,14 @@ export type TuiContextUsage = Pick<SessionProjection, "contextUsed" | "contextWi
 
 export type TuiSessionMetadata = Pick<
   TuiSubmitPromptResult,
-  "locale" | "model" | "theme" | "thoughtLevel" | "modelOptions" | "effortOptions" | "loginRequired"
+  | "locale"
+  | "model"
+  | "theme"
+  | "thoughtLevel"
+  | "modelOptions"
+  | "effortOptions"
+  | "loginRequired"
+  | "restoredMessages"
 >;
 
 export type TuiSwitchableMode = Extract<
@@ -352,6 +359,7 @@ export type TuiStartupOptions = Pick<
   | "initialMode"
   | "initialModel"
   | "initialThoughtLevel"
+  | "initialResult"
   | "loginRequired"
   | "locale"
   | "theme"

@@ -369,7 +369,9 @@ export function createTuiSubmitPrompt(
     );
   };
 
-  attachTuiAppQueries(submitPrompt, getApp);
+  attachTuiAppQueries(submitPrompt, getApp, {
+    includeInitialTranscript: Boolean(resumeRequest.resumeSessionId || resumeRequest.continueSession),
+  });
 
   submitPrompt.subscribeSessionEvents = (sink: (event: SessionEvent) => void) => {
     const unsubscribe = sessionEventRelay.addSink(sink);

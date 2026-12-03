@@ -80,6 +80,14 @@ export const runTuiCommand = async (
             initialMode: currentCliMode(modeState),
             initialModel: metadata.model,
             initialThoughtLevel: metadata.thoughtLevel,
+            ...(metadata.restoredMessages?.length
+              ? {
+                  initialResult: {
+                    response: "",
+                    restoredMessages: metadata.restoredMessages,
+                  },
+                }
+              : {}),
             loginRequired: metadata.loginRequired,
             locale: metadata.locale ?? startupLocale,
             theme: metadata.theme ?? "auto",

@@ -5,8 +5,15 @@ import { listAppEffortOptions } from "./command-center/effort-options.js";
 import type { TuiPromptHandler } from "./tui-command-state.js";
 import type { TuiSessionMetadata } from "@zcode/tui";
 
-export async function readTuiSessionMetadata(app: CommandCenterApp): Promise<TuiSessionMetadata> {
+export async function readTuiSessionMetadata(
+  app: CommandCenterApp,
+  options: { includeTranscript?: boolean } = {},
+): Promise<TuiSessionMetadata> {
   const modelOptions = (await app.listModels?.()) ?? [];
+  const restoredMessages =
+    options.includeTranscript && app.loadSessionTranscript
+      ? await app.loadSessionTranscript()
+      : undefined;
   return {
     locale: app.getLocale?.(),
     model: app.getModel?.(),
@@ -15,12 +22,14 @@ export async function readTuiSessionMetadata(app: CommandCenterApp): Promise<Tui
     modelOptions,
     effortOptions: (await listAppEffortOptions(app)) ?? [],
     loginRequired: !modelOptions.some((model) => !model.disabledReason),
+    ...(restoredMessages?.length ? { restoredMessages } : {}),
   };
 }
 
 export const attachTuiAppQueries = (
   submitPrompt: TuiPromptHandler,
   getApp: () => Promise<CommandCenterApp>,
+  options: { includeInitialTranscript?: boolean } = {},
 ): void => {
   submitPrompt.readSubagents = async (input) => {
     const app = await getApp();
@@ -45,7 +54,9 @@ export const attachTuiAppQueries = (
 
   submitPrompt.getSessionMetadata = async () => {
     const activeApp = await getApp();
-    return readTuiSessionMetadata(activeApp);
+    return readTuiSessionMetadata(activeApp, {
+      includeTranscript: options.includeInitialTranscript,
+    });
   };
 
   submitPrompt.listModelOptions = async () => {
