@@ -26,19 +26,19 @@ const WRITE_PROBE_VALUE = "zcode-credential-write-probe";
 const credentialChangeListeners = new Map<string, Set<() => void | Promise<void>>>();
 
 export const SHARED_ZCODE_CREDENTIAL_KEYS = {
-  activeProvider: "oauth:active_provider",
-  sessionRevision: OAUTH_SESSION_REVISION_KEY,
+  activeProvider: "oauth_cli:active_provider",
+  sessionRevision: "oauth_cli:session_revision",
   linkedBigModel: OAUTH_LINKED_BIGMODEL_KEY,
   zaiCnAccessToken: "oauth:zai_cn:access_token",
   zaiCnRefreshToken: "oauth:zai_cn:refresh_token",
   zaiCnUserInfo: "oauth:zai_cn:user_info",
-  bigmodelAccessToken: "oauth:bigmodel:access_token",
-  bigmodelRefreshToken: "oauth:bigmodel:refresh_token",
-  bigmodelUserInfo: "oauth:bigmodel:user_info",
-  zaiAccessToken: "oauth:zai:access_token",
-  zaiRefreshToken: "oauth:zai:refresh_token",
-  zaiUserInfo: "oauth:zai:user_info",
-  zcodeJwtToken: "zcodejwttoken",
+  bigmodelAccessToken: "oauth_cli:bigmodel:access_token",
+  bigmodelRefreshToken: "oauth_cli:bigmodel:refresh_token",
+  bigmodelUserInfo: "oauth_cli:bigmodel:user_info",
+  zaiAccessToken: "oauth_cli:zai:access_token",
+  zaiRefreshToken: "oauth_cli:zai:refresh_token",
+  zaiUserInfo: "oauth_cli:zai:user_info",
+  zcodeJwtToken: "oauth_cli:zcodejwttoken",
 } as const;
 
 export interface SharedZCodeCredentialStoreOptions {
