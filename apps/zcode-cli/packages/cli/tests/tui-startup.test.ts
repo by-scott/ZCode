@@ -284,3 +284,127 @@ test("built TUI loads in plain Node without a TypeScript loader", async () => {
   );
   assert.equal(stdout.trim(), "function");
 });
+
+const startupContext = {
+  argv: [],
+  stdin: process.stdin,
+  stdout: process.stdout,
+  stderr: process.stderr,
+};
+const startupOptions = {
+  noColor: true,
+  force: false,
+  json: false,
+  verbose: false,
+  locale: "en-US",
+};
+const resumeResult = {
+  appliedMessageCount: 1,
+  directory: "/test/workspace",
+  interruptedToolCount: 0,
+  messageCount: 1,
+  partCount: 1,
+};
+
+function startupDeps(
+  app: unknown,
+  onCreateApp?: (appOptions: unknown) => void,
+): Pick<RunDependencies, "runTui"> {
+  return {
+    env: {},
+    cwd: () => process.cwd(),
+    skipUserConfig: true,
+    loadDotenv: () => ({ keys: [], loaded: false, path: "" }),
+    createZCodeApp: async (appOptions) => {
+      onCreateApp?.(appOptions);
+      return app;
+    },
+    startProcessProviderRegistryRuntime: async () => ({
+      runtime: { registryService: {} },
+      dispose() {},
+    }),
+    resolveWorkspaceGitBranch: async () => "test-branch",
+    listCustomCommands: async () => ({ commands: [], diagnostics: [], totalDiscovered: 0 }),
+  } as unknown as Pick<RunDependencies, "runTui">;
+}
+
+test("--resume restores the session before the startup metadata is read", async () => {
+  const order: string[] = [];
+  let resumed = 0;
+  let model = "";
+  let mode = "build";
+  const restoredMessages = [{ content: "earlier prompt", role: "user" as const }];
+  const app = {
+    getModel: () => model,
+    getMode: () => mode,
+    getThoughtLevel: () => "high",
+    getLocale: () => "en-US",
+    getTheme: () => "dark",
+    listModels: () => [],
+    listThoughtLevels: () => ["high"],
+    resume: async () => {
+      order.push("resume");
+      resumed += 1;
+      model = "personal/restored";
+      mode = "plan";
+      return resumeResult;
+    },
+    loadSessionTranscript: async () => {
+      order.push("transcript");
+      return restoredMessages;
+    },
+  };
+  let appOptions: { resume?: boolean; sessionId?: string } = {};
+  const deps = {
+    ...startupDeps(app, (created) => {
+      appOptions = created as typeof appOptions;
+    }),
+    runTui: async (options: TuiOptions) => {
+      const startup = await options.loadStartupOptions!();
+      assert.equal(startup.initialModel, "personal/restored");
+      assert.equal(startup.initialMode, "plan");
+      assert.equal(startup.initialResult?.restoredMessages, restoredMessages);
+      return 0;
+    },
+  } as unknown as RunDependencies;
+  const exitCode = await runTuiCommand(startupContext, startupOptions, deps, "test", undefined, {
+    continueSession: false,
+    resumeSessionId: "sess_startup",
+  });
+  assert.equal(exitCode, 0);
+  assert.equal(appOptions.resume, true);
+  assert.equal(appOptions.sessionId, "sess_startup");
+  assert.deepEqual(order, ["resume", "transcript"]);
+  assert.equal(resumed, 1);
+});
+
+test("a fresh startup neither resumes nor loads a transcript", async () => {
+  const order: string[] = [];
+  const app = {
+    getModel: () => "personal/default",
+    getThoughtLevel: () => "high",
+    getLocale: () => "en-US",
+    getTheme: () => "dark",
+    listModels: () => [],
+    listThoughtLevels: () => ["high"],
+    resume: async () => {
+      order.push("resume");
+      return resumeResult;
+    },
+    loadSessionTranscript: async () => {
+      order.push("transcript");
+      return [];
+    },
+  };
+  const deps = {
+    ...startupDeps(app),
+    runTui: async (options: TuiOptions) => {
+      const startup = await options.loadStartupOptions!();
+      assert.equal(startup.initialModel, "personal/default");
+      assert.equal(startup.initialResult, undefined);
+      return 0;
+    },
+  } as unknown as RunDependencies;
+  assert.equal(await runTuiCommand(startupContext, startupOptions, deps, "test"), 0);
+  assert.deepEqual(order, []);
+});

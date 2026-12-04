@@ -370,7 +370,10 @@ export function createTuiSubmitPrompt(
   };
 
   attachTuiAppQueries(submitPrompt, getApp, {
-    includeInitialTranscript: Boolean(resumeRequest.resumeSessionId || resumeRequest.continueSession),
+    resumeInitialSession: Boolean(resumeRequest.resumeSessionId || resumeRequest.continueSession),
+    onInitialSessionResumed: (resumedApp) => {
+      modeState.current = readTuiMode(resumedApp, currentCliMode(modeState));
+    },
   });
 
   submitPrompt.subscribeSessionEvents = (sink: (event: SessionEvent) => void) => {

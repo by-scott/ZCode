@@ -29,8 +29,14 @@ export async function readTuiSessionMetadata(
 export const attachTuiAppQueries = (
   submitPrompt: TuiPromptHandler,
   getApp: () => Promise<CommandCenterApp>,
-  options: { includeInitialTranscript?: boolean } = {},
+  options: {
+    /** 启动参数带 --resume / --continue：首次读元数据前先恢复会话，顺序与 TUI 内的 /resume 相同 */
+    resumeInitialSession?: boolean;
+    /** 启动恢复完成后调用一次，用来同步依赖会话的状态（如 mode） */
+    onInitialSessionResumed?: (app: CommandCenterApp) => void;
+  } = {},
 ): void => {
+  let initialSessionPending = options.resumeInitialSession === true;
   submitPrompt.readSubagents = async (input) => {
     const app = await getApp();
     return (
@@ -54,9 +60,19 @@ export const attachTuiAppQueries = (
 
   submitPrompt.getSessionMetadata = async () => {
     const activeApp = await getApp();
-    return readTuiSessionMetadata(activeApp, {
-      includeTranscript: options.includeInitialTranscript,
-    });
+    const restoreInitialSession = initialSessionPending;
+    if (restoreInitialSession) {
+      initialSessionPending = false;
+      try {
+        // 会话保存的模型选择要到 resume 才绑定：不先恢复，getModel() 读到的是空值，底栏就没有模型。
+        await activeApp.resume();
+      } catch (error) {
+        initialSessionPending = true;
+        throw error;
+      }
+      options.onInitialSessionResumed?.(activeApp);
+    }
+    return readTuiSessionMetadata(activeApp, { includeTranscript: restoreInitialSession });
   };
 
   submitPrompt.listModelOptions = async () => {
